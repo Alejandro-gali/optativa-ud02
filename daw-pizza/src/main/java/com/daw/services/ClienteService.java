@@ -3,6 +3,7 @@ package com.daw.services;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import com.daw.persistence.entities.ClienteEntity;
@@ -18,15 +19,18 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Validated
+@Transactional
 public class ClienteService {
 	
 	private final ClienteRepository clienteRepository;
 	private final ClienteMapper clienteMapper;
 	
+	@Transactional(readOnly = true)
 	public List<ClienteDTO> findAll(){
 		return this.clienteMapper.toDtos(this.clienteRepository.findAll());
 	}
-	
+
+	@Transactional(readOnly = true)
 	public ClienteDTO findById(long idCliente) {
 		if (!this.clienteRepository.existsById(idCliente)) {
 			throw new ResourceNotFoundException("Cliente no encontrado con ID: " + idCliente);
@@ -50,8 +54,9 @@ public class ClienteService {
 		return this.clienteMapper.toDto(this.clienteRepository.save(entity));
 	}
 	
-	public ClienteDTO update(int idCliente, @Valid ClienteDTO dto) {
-		ClienteEntity clienteBD = this.findEntityById(idCliente);
+	public ClienteDTO update(long idCliente, @Valid ClienteDTO dto) {
+		ClienteEntity clienteBD = this.clienteRepository.findById(idCliente)
+				.orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado con ID: " + idCliente)); 
 		
         // Validar email único si cambió
         if (!dto.getEmail().equalsIgnoreCase(clienteBD.getEmail()) && clienteRepository.existsByEmail(dto.getEmail())) {
@@ -76,15 +81,6 @@ public class ClienteService {
 		}
 
 		this.clienteRepository.deleteById(idCliente);
-	}
-	
-	//Métodos que devuelven entities
-	public ClienteEntity findEntityById(long idCliente) {
-		if (!this.clienteRepository.existsById(idCliente)) {
-			throw new ResourceNotFoundException("Cliente no encontrado con ID: " + idCliente);
-		}
-
-		return this.clienteRepository.findById(idCliente).get();
 	}
 	
 
